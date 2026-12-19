@@ -6,6 +6,7 @@ Used both by the dynamic server (app.py) and the static builder
 
 from __future__ import annotations
 
+import json
 from html import escape
 
 CSS = """
@@ -131,3 +132,65 @@ def details(record: dict) -> str:
         for k, v in rows if v
     )
     return f"<div class='card'><h2>报告信息</h2>{body}</div>"
+
+
+def app_page(reports: dict) -> str:
+    """首页单页应用：所有报告数据内置，查询后原地显示结果，网址不跳转。"""
+    payload = json.dumps(reports, ensure_ascii=False).replace("</", "<\\/")
+    options = "".join(
+        f"<option value=\"{escape(str(no).strip().upper())}\"></option>" for no in sorted(reports)
+    )
+    return f"""
+<form id="q">
+  <input id="no" name="no" list="numbers" placeholder="请输入报告编号" autocomplete="off" autocapitalize="characters">
+  <button type="submit">查 询</button>
+</form>
+<datalist id="numbers">{options}</datalist>
+<div id="result"></div>
+<div id="details"></div>
+<script id="report-data" type="application/json">{payload}</script>
+<script>
+(function () {{
+  var REPORTS = JSON.parse(document.getElementById('report-data').textContent);
+  var FIELDS = [
+    ["样品名称", "sample_name"], ["型号规格", "model"], ["商标", "trademark"],
+    ["委托单位", "client"], ["生产单位", "manufacturer"], ["检验类别", "category"],
+    ["检测依据", "basis"], ["签发日期", "issued"], ["检测结论", "conclusion"]
+  ];
+  var input = document.getElementById('no');
+  var result = document.getElementById('result');
+  var details = document.getElementById('details');
+  function esc(s) {{
+    return String(s).replace(/[&<>"']/g, function (c) {{
+      return {{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c];
+    }});
+  }}
+  function show(no) {{
+    var rec = REPORTS[no];
+    if (rec) {{
+      result.innerHTML = "<div class='result'>报告编号为 <b>" + esc(no) + "</b> 的检测报告存在</div>";
+      var rows = "";
+      FIELDS.forEach(function (f) {{
+        var v = rec[f[1]];
+        if (v) rows += "<div class='row'><dt>" + esc(f[0]) + "</dt><dd>" + esc(v) + "</dd></div>";
+      }});
+      details.innerHTML = rows ? "<div class='card'><h2>报告信息</h2>" + rows + "</div>" : "";
+    }} else {{
+      result.innerHTML = "<div class='result'>报告编号为 <b>" + esc(no) + "</b> 的检测报告不存在" +
+        "<span class='sub'>请核对编号是否输入正确，或联系出具机构确认。</span></div>";
+      details.innerHTML = "";
+    }}
+  }}
+  document.getElementById('q').addEventListener('submit', function (e) {{
+    e.preventDefault();
+    var v = input.value.trim().toUpperCase();
+    if (v) show(v);
+  }});
+  var m = location.search.match(/[?&]no=([^&]+)/);
+  if (m) {{
+    input.value = decodeURIComponent(m[1]).toUpperCase();
+    show(input.value);
+  }}
+}})();
+</script>
+"""

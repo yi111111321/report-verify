@@ -57,17 +57,60 @@ dd{margin:0;text-align:right;font-size:13.5px;font-weight:500}
   </div>
 </div>
 <div class="banner"><span>检测报告在线查验</span></div>
+
 <form id="q">
-  <input id="no" name="no" value="" placeholder="请输入报告编号" autocomplete="off" autocapitalize="characters">
+  <input id="no" name="no" list="numbers" placeholder="请输入报告编号" autocomplete="off" autocapitalize="characters">
   <button type="submit">查 询</button>
 </form>
+<datalist id="numbers"><option value="WB2511280092"></option><option value="WB2603101335"></option></datalist>
+<div id="result"></div>
+<div id="details"></div>
+<script id="report-data" type="application/json">{"WB2603101335": {"sample_name": "梯度涂层复合强化搅拌头", "model": "铝合金/金属结构件搅拌摩擦点焊工艺", "trademark": "焊卫者", "client": "成都航空职业技术大学", "manufacturer": "中国测试技术研究院", "category": "委托检验", "basis": "GB/T 41979.5-2022《搅拌摩擦点焊铝及铝合金检测与质量要求》", "issued": "2026-03-13", "conclusion": "经检测，样品所检项目均符合各项标准要求，为合格品。"}, "WB2511280092": {"sample_name": "可回收灭火巡飞器", "model": "可回收灭火巡飞器 2.0", "client": "成都航空职业技术大学", "category": "委托检验", "issued": "2025-11-28", "conclusion": "经检测，样品所检项目均符合各项标准要求，为合格品。"}}</script>
 <script>
-document.getElementById('q').addEventListener('submit', function (e) {
-  e.preventDefault();
-  var v = document.getElementById('no').value.trim().toUpperCase();
-  if (v) location.href = './v/' + encodeURIComponent(v) + '/';
-});
+(function () {
+  var REPORTS = JSON.parse(document.getElementById('report-data').textContent);
+  var FIELDS = [
+    ["样品名称", "sample_name"], ["型号规格", "model"], ["商标", "trademark"],
+    ["委托单位", "client"], ["生产单位", "manufacturer"], ["检验类别", "category"],
+    ["检测依据", "basis"], ["签发日期", "issued"], ["检测结论", "conclusion"]
+  ];
+  var input = document.getElementById('no');
+  var result = document.getElementById('result');
+  var details = document.getElementById('details');
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function show(no) {
+    var rec = REPORTS[no];
+    if (rec) {
+      result.innerHTML = "<div class='result'>报告编号为 <b>" + esc(no) + "</b> 的检测报告存在</div>";
+      var rows = "";
+      FIELDS.forEach(function (f) {
+        var v = rec[f[1]];
+        if (v) rows += "<div class='row'><dt>" + esc(f[0]) + "</dt><dd>" + esc(v) + "</dd></div>";
+      });
+      details.innerHTML = rows ? "<div class='card'><h2>报告信息</h2>" + rows + "</div>" : "";
+    } else {
+      result.innerHTML = "<div class='result'>报告编号为 <b>" + esc(no) + "</b> 的检测报告不存在" +
+        "<span class='sub'>请核对编号是否输入正确，或联系出具机构确认。</span></div>";
+      details.innerHTML = "";
+    }
+  }
+  document.getElementById('q').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value.trim().toUpperCase();
+    if (v) show(v);
+  });
+  var m = location.search.match(/[?&]no=([^&]+)/);
+  if (m) {
+    input.value = decodeURIComponent(m[1]).toUpperCase();
+    show(input.value);
+  }
+})();
 </script>
+
 <div class="foot">
   <div>上海市质检院 · 报告查验</div>
   <div class="fine">本页仅用于核对报告编号是否由本机构出具</div>

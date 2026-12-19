@@ -70,12 +70,12 @@ def main() -> None:
         shutil.rmtree(args.out)
     os.makedirs(args.out, exist_ok=True)
 
-    # 首页
-    index_inner = pages.form("", static_root="./")
+    # 首页：单页查询，所有报告数据内嵌，查询后原地显示结果，网址不跳转
+    index_inner = pages.app_page(reports)
     write(os.path.join(args.out, "index.html"),
           pages.shell(title, inst, index_inner, "报告查验"))
 
-    # 每个报告一个页面
+    # 每个报告仍保留一个直接页面（兼容旧链接）
     qr_dir = os.path.join(HERE, "qr")
     os.makedirs(qr_dir, exist_ok=True)
     for number, record in reports.items():
@@ -84,11 +84,15 @@ def main() -> None:
         write(os.path.join(args.out, "v", quote(no, safe=""), "index.html"),
               pages.shell(title, inst, inner, "报告查验"))
 
-        url = f"{base}/v/{quote(no, safe='')}/"
-        qr = qrcodegen.QrCode.encode_text(url, qrcodegen.ECL_Q)
+    # 二维码统一指向根域名：https://ssvnn.cn（不带路径、不带参数）
+    qr = qrcodegen.QrCode.encode_text(base, qrcodegen.ECL_Q)
+    render.render_png(qr.to_rows(), os.path.join(qr_dir, "query.png"),
+                      scale=args.scale, border=4, caption="扫码核验报告真伪")
+    print(f"query  v{qr.version}  {base}")
+    for number in reports:
+        no = number.strip().upper()
         render.render_png(qr.to_rows(), os.path.join(qr_dir, f"{no}.png"),
                           scale=args.scale, border=4, caption="扫码核验报告真伪")
-        print(f"{no}  v{qr.version}  {url}")
 
     # 404：编号不存在
     not_found = pages.form("", static_root="./") + pages.result("missing", "")
